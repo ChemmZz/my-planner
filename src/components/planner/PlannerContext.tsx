@@ -8,37 +8,27 @@ import {
   type ReactNode,
 } from 'react';
 import type {
-  CalendarInput,
   DeadlineType,
+  EisenhowerQuadrant,
   EventType,
-  FixedEvent,
-  HabitItem,
+  LogEntry,
   TaskCategoryId,
   TaskItem,
 } from '@/types/planner';
-import { DEFAULT_HABITS } from '@/lib/constants';
 import { generateId } from '@/lib/utils';
 
-// Timer state stored as timestamps so it survives tab switches
 export interface TimerState {
   mode: 'work' | 'break';
   isRunning: boolean;
-  startedAt: number | null;     // Date.now() when current run started
-  accumulated: number;           // seconds accumulated before last pause
-  workElapsed: number;           // total work seconds (for break calc)
-  breakDuration: number;         // computed break seconds
+  startedAt: number | null;
+  accumulated: number;
+  workElapsed: number;
+  breakDuration: number;
   sessionCount: number;
   selectedTaskId: string | null;
 }
 
 interface PlannerActions {
-  setCalendarMode: (mode: 'image' | 'text') => void;
-  setCalendarImage: (blobUrl: string) => void;
-  setCalendarText: (text: string) => void;
-  setParsedEvents: (events: FixedEvent[]) => void;
-
-  toggleHabit: (id: string) => void;
-
   addTask: (categoryId: TaskCategoryId, text: string) => void;
   removeTask: (id: string) => void;
   toggleTask: (id: string) => void;
@@ -46,14 +36,14 @@ interface PlannerActions {
   setTaskDeadline: (id: string, type: DeadlineType, date?: string) => void;
   setTaskEventType: (id: string, eventType: EventType | undefined) => void;
   setTaskNote: (id: string, note: string) => void;
+  setTaskQuadrant: (id: string, quadrant: EisenhowerQuadrant | undefined) => void;
 
-  scheduleTask: (id: string, day: number, startHour: number, endHour: number) => void;
-  unscheduleTask: (id: string) => void;
+  addLogEntry: (time: string, activity: string) => void;
+  removeLogEntry: (id: string) => void;
 
   completeWizard: () => void;
   resetDay: () => void;
 
-  // Timer
   timerStart: () => void;
   timerPause: () => void;
   timerFinishWork: () => void;
@@ -62,9 +52,8 @@ interface PlannerActions {
 }
 
 interface PlannerContextValue extends PlannerActions {
-  calendarInput: CalendarInput;
-  habits: HabitItem[];
   tasks: TaskItem[];
+  logEntries: LogEntry[];
   wizardComplete: boolean;
   timer: TimerState;
 }
@@ -76,12 +65,6 @@ export function usePlanner(): PlannerContextValue {
   if (!ctx) throw new Error('usePlanner must be used inside PlannerProvider');
   return ctx;
 }
-
-const INITIAL_CALENDAR: CalendarInput = {
-  mode: 'text',
-  rawText: '',
-  parsedEvents: [],
-};
 
 const INITIAL_TIMER: TimerState = {
   mode: 'work',
@@ -95,36 +78,11 @@ const INITIAL_TIMER: TimerState = {
 };
 
 export default function PlannerProvider({ children }: { children: ReactNode }) {
-  const [calendarInput, setCalendarInput] = useState<CalendarInput>(INITIAL_CALENDAR);
-  const [habits, setHabits] = useState<HabitItem[]>(
-    DEFAULT_HABITS.map((h) => ({ ...h }))
-  );
   const [tasks, setTasks] = useState<TaskItem[]>([]);
+  const [logEntries, setLogEntries] = useState<LogEntry[]>([]);
   const [wizardComplete, setWizardComplete] = useState(false);
   const [timer, setTimer] = useState<TimerState>(INITIAL_TIMER);
 
-  // Calendar
-  const setCalendarMode = useCallback((mode: 'image' | 'text') => {
-    setCalendarInput((prev) => ({ ...prev, mode }));
-  }, []);
-  const setCalendarImage = useCallback((blobUrl: string) => {
-    setCalendarInput((prev) => ({ ...prev, imageUrl: blobUrl }));
-  }, []);
-  const setCalendarText = useCallback((text: string) => {
-    setCalendarInput((prev) => ({ ...prev, rawText: text }));
-  }, []);
-  const setParsedEvents = useCallback((events: FixedEvent[]) => {
-    setCalendarInput((prev) => ({ ...prev, parsedEvents: events }));
-  }, []);
-
-  // Habits
-  const toggleHabit = useCallback((id: string) => {
-    setHabits((prev) =>
-      prev.map((h) => (h.id === id ? { ...h, checked: !h.checked } : h))
-    );
-  }, []);
-
-  // Tasks
   const addTask = useCallback((categoryId: TaskCategoryId, text: string) => {
     const task: TaskItem = {
       id: generateId(),
@@ -180,54 +138,40 @@ export default function PlannerProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  // Scheduling
-  const scheduleTask = useCallback(
-    (id: string, day: number, startHour: number, endHour: number) => {
+  const setTaskQuadrant = useCallback(
+    (id: string, quadrant: EisenhowerQuadrant | undefined) => {
       setTasks((prev) =>
-        prev.map((t) =>
-          t.id === id
-            ? { ...t, scheduledDay: day, scheduledStart: startHour, scheduledEnd: endHour }
-            : t
-        )
+        prev.map((t) => (t.id === id ? { ...t, quadrant } : t))
       );
     },
     []
   );
 
-  const unscheduleTask = useCallback((id: string) => {
-    setTasks((prev) =>
-      prev.map((t) =>
-        t.id === id
-          ? { ...t, scheduledDay: undefined, scheduledStart: undefined, scheduledEnd: undefined }
-          : t
-      )
-    );
+  const addLogEntry = useCallback((time: string, activity: string) => {
+    setLogEntries((prev) => [
+      ...prev,
+      { id: generateId(), time, activity, createdAt: Date.now() },
+    ]);
   }, []);
 
-  // Wizard
+  const removeLogEntry = useCallback((id: string) => {
+    setLogEntries((prev) => prev.filter((e) => e.id !== id));
+  }, []);
+
   const completeWizard = useCallback(() => setWizardComplete(true), []);
   const resetDay = useCallback(() => {
-    setCalendarInput(INITIAL_CALENDAR);
-    setHabits(DEFAULT_HABITS.map((h) => ({ ...h })));
     setTasks([]);
+    setLogEntries([]);
     setWizardComplete(false);
   }, []);
 
-  // Timer actions — store timestamps so elapsed can be recomputed on any tab
   const timerStart = useCallback(() => {
-    setTimer((prev) => ({
-      ...prev,
-      isRunning: true,
-      startedAt: Date.now(),
-    }));
+    setTimer((prev) => ({ ...prev, isRunning: true, startedAt: Date.now() }));
   }, []);
 
   const timerPause = useCallback(() => {
     setTimer((prev) => {
-      const now = Date.now();
-      const runSecs = prev.startedAt
-        ? Math.round((now - prev.startedAt) / 1000)
-        : 0;
+      const runSecs = prev.startedAt ? Math.round((Date.now() - prev.startedAt) / 1000) : 0;
       const newAccumulated = prev.accumulated + runSecs;
       return {
         ...prev,
@@ -241,10 +185,7 @@ export default function PlannerProvider({ children }: { children: ReactNode }) {
 
   const timerFinishWork = useCallback(() => {
     setTimer((prev) => {
-      const now = Date.now();
-      const runSecs = prev.startedAt
-        ? Math.round((now - prev.startedAt) / 1000)
-        : 0;
+      const runSecs = prev.startedAt ? Math.round((Date.now() - prev.startedAt) / 1000) : 0;
       const totalWork = prev.accumulated + runSecs;
       return {
         ...prev,
@@ -273,16 +214,10 @@ export default function PlannerProvider({ children }: { children: ReactNode }) {
   return (
     <PlannerContext.Provider
       value={{
-        calendarInput,
-        habits,
         tasks,
+        logEntries,
         wizardComplete,
         timer,
-        setCalendarMode,
-        setCalendarImage,
-        setCalendarText,
-        setParsedEvents,
-        toggleHabit,
         addTask,
         removeTask,
         toggleTask,
@@ -290,8 +225,9 @@ export default function PlannerProvider({ children }: { children: ReactNode }) {
         setTaskDeadline,
         setTaskEventType,
         setTaskNote,
-        scheduleTask,
-        unscheduleTask,
+        setTaskQuadrant,
+        addLogEntry,
+        removeLogEntry,
         completeWizard,
         resetDay,
         timerStart,

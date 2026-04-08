@@ -1,4 +1,4 @@
-import type { TaskCategory, HabitItem } from '@/types/planner';
+import type { TaskCategory, HabitDef } from '@/types/planner';
 
 export const CATEGORIES: TaskCategory[] = [
   { id: 'class-se', group: 'Classes', label: 'Software Engineering', color: '#6366f1' },
@@ -8,18 +8,24 @@ export const CATEGORIES: TaskCategory[] = [
   { id: 'work-demography', group: 'Work', label: 'Demography Workshop', color: '#f97316' },
   { id: 'personal-study', group: 'Personal Study', label: 'Personal Study', color: '#10b981' },
   { id: 'job-application', group: 'Job Application', label: 'Job Application', color: '#3b82f6' },
+  { id: 'habit', group: 'Habits', label: 'Habits', color: '#ec4899' },
   { id: 'other', group: 'Other', label: 'Other', color: '#6b7280' },
 ];
 
 export const CATEGORY_GROUPS = [...new Set(CATEGORIES.map((c) => c.group))];
 
-export const DEFAULT_HABITS: HabitItem[] = [
-  { id: 'habit-gym', label: 'Gym today?', checked: false },
-  { id: 'habit-reading', label: 'Reading today?', checked: false },
+export const HABIT_DEFS: HabitDef[] = [
+  {
+    id: 'habit-gym',
+    label: 'Gym today?',
+    tasks: [{ text: 'Gym' }],
+  },
+  {
+    id: 'habit-reading',
+    label: 'Reading today?',
+    tasks: [
+      { text: 'Reading — 30 min' },
+      { text: 'Reading — 15 min' },
+    ],
+  },
 ];
-
-export const TIMELINE_START_HOUR = 7;
-export const TIMELINE_END_HOUR = 23;
-export const HOUR_HEIGHT_PX = 80;
-
-export const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;

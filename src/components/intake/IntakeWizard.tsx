@@ -3,15 +3,15 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { usePlanner } from '@/components/planner/PlannerContext';
-import StepCalendar from './StepCalendar';
 import StepHabits from './StepHabits';
 import StepTasks from './StepTasks';
 import type { WizardStep } from '@/types/planner';
 
-const STEP_LABELS = ['Calendar', 'Habits', 'Tasks'];
+const STEP_LABELS = ['Habits', 'Tasks'];
 
 export default function IntakeWizard() {
-  const [step, setStep] = useState<WizardStep>(1);
+  // Start on Tasks (step 2) — habits are a one-time setup accessible via Back
+  const [step, setStep] = useState<WizardStep>(2);
   const { completeWizard } = usePlanner();
   const router = useRouter();
 
@@ -22,11 +22,10 @@ export default function IntakeWizard() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-8 py-4">
-      {/* Header */}
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Plan Your Day</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Step {step} of 3 — {STEP_LABELS[step - 1]}
+          {step === 1 ? 'Select daily habits' : 'Add your tasks for today'}
         </p>
       </div>
 
@@ -39,11 +38,7 @@ export default function IntakeWizard() {
           return (
             <div key={label} className="flex items-center gap-2">
               {i > 0 && (
-                <div
-                  className={`h-0.5 w-8 rounded ${
-                    isDone ? 'bg-indigo-400' : 'bg-gray-200'
-                  }`}
-                />
+                <div className={`h-0.5 w-8 rounded ${isDone ? 'bg-indigo-400' : 'bg-gray-200'}`} />
               )}
               <button
                 onClick={() => setStep(stepNum)}
@@ -63,11 +58,7 @@ export default function IntakeWizard() {
                   stepNum
                 )}
               </button>
-              <span
-                className={`text-xs font-medium ${
-                  isActive ? 'text-indigo-600' : 'text-gray-400'
-                }`}
-              >
+              <span className={`text-xs font-medium ${isActive ? 'text-indigo-600' : 'text-gray-400'}`}>
                 {label}
               </span>
             </div>
@@ -75,33 +66,28 @@ export default function IntakeWizard() {
         })}
       </div>
 
-      {/* Step content */}
       <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-        {step === 1 && <StepCalendar />}
-        {step === 2 && <StepHabits />}
-        {step === 3 && <StepTasks />}
+        {step === 1 && <StepHabits />}
+        {step === 2 && <StepTasks />}
       </div>
 
-      {/* Navigation */}
       <div className="flex justify-between">
         <button
-          onClick={() => setStep((s) => Math.max(1, s - 1) as WizardStep)}
+          onClick={() => setStep(1)}
           disabled={step === 1}
           className={`rounded-lg px-5 py-2.5 text-sm font-medium transition-colors ${
-            step === 1
-              ? 'text-gray-300 cursor-not-allowed'
-              : 'text-gray-600 hover:bg-gray-100'
+            step === 1 ? 'text-gray-300 cursor-not-allowed' : 'text-gray-600 hover:bg-gray-100'
           }`}
         >
-          Back
+          {step === 2 ? 'Habits' : 'Back'}
         </button>
 
-        {step < 3 ? (
+        {step < 2 ? (
           <button
-            onClick={() => setStep((s) => Math.min(3, s + 1) as WizardStep)}
+            onClick={() => setStep(2)}
             className="rounded-lg bg-indigo-500 px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-600"
           >
-            Next
+            Tasks
           </button>
         ) : (
           <button
