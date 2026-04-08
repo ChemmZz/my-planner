@@ -10,9 +10,9 @@ import type { WizardStep } from '@/types/planner';
 const STEP_LABELS = ['Habits', 'Tasks'];
 
 export default function IntakeWizard() {
-  // Start on Tasks (step 2) — habits are a one-time setup accessible via Back
-  const [step, setStep] = useState<WizardStep>(2);
-  const { completeWizard } = usePlanner();
+  const { tasks, completeWizard } = usePlanner();
+  const hasHabits = tasks.some((t) => t.categoryId === 'habit');
+  const [step, setStep] = useState<WizardStep>(hasHabits ? 2 : 1);
   const router = useRouter();
 
   function handleFinish() {
