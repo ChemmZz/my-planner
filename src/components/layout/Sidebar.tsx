@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import WalkingSpino from './WalkingSpino';
 
 const NAV_LINKS = [
   {
@@ -81,7 +82,7 @@ export default function Sidebar() {
 
   return (
     <aside
-      className="flex h-screen flex-col py-6 px-3 flex-shrink-0 border-r"
+      className="relative flex h-screen flex-col py-6 px-3 flex-shrink-0 border-r overflow-hidden"
       style={{
         width: 'var(--sidebar-w)',
         backgroundColor: 'var(--color-surface-raised)',
@@ -121,6 +122,7 @@ export default function Sidebar() {
       </nav>
 
       <div className="px-3 text-xs text-gray-400">v1.0</div>
+      <WalkingSpino />
     </aside>
   );
 }

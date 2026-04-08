@@ -27,3 +27,52 @@ body {
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
 }
+
+/* ── Walking Spinosaurus ── */
+@keyframes spino-cross {
+  0%   { transform: translateX(-50px); }
+  100% { transform: translateX(calc(var(--sidebar-w) + 10px)); }
+}
+
+@keyframes spino-bounce {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-3px); }
+}
+
+@keyframes spino-leg-swing {
+  0%, 100% { transform: rotate(-18deg); }
+  50%      { transform: rotate(18deg); }
+}
+
+@keyframes spino-foot-swing {
+  0%, 100% { transform: rotate(-10deg); }
+  50%      { transform: rotate(10deg); }
+}
+
+.spino-walk {
+  animation: spino-cross 5s linear forwards;
+}
+
+.spino-bounce {
+  animation: spino-bounce 0.35s ease-in-out infinite;
+}
+
+.spino-leg-front {
+  transform-origin: 34px 37px;
+  animation: spino-leg-swing 0.35s ease-in-out infinite;
+}
+
+.spino-foot-front {
+  transform-origin: 38px 52px;
+  animation: spino-foot-swing 0.35s ease-in-out infinite;
+}
+
+.spino-leg-back {
+  transform-origin: 28px 37px;
+  animation: spino-leg-swing 0.35s ease-in-out infinite 0.175s;
+}
+
+.spino-foot-back {
+  transform-origin: 24px 52px;
+  animation: spino-foot-swing 0.35s ease-in-out infinite 0.175s;
+}
