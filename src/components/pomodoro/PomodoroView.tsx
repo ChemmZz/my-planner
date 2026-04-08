@@ -1,85 +1,56 @@
 'use client';
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect } from 'react';
+import { usePlanner } from '@/components/planner/PlannerContext';
 import TimerCircle from './TimerCircle';
 import TimerControls from './TimerControls';
 import TaskPicker from './TaskPicker';
 
 export default function PomodoroView() {
-  const [mode, setMode] = useState<'work' | 'break'>('work');
-  const [isRunning, setIsRunning] = useState(false);
-  const [elapsed, setElapsed] = useState(0); // seconds elapsed in current phase
-  const [workElapsed, setWorkElapsed] = useState(0); // total work seconds this session
-  const [breakDuration, setBreakDuration] = useState(0); // calculated break time
-  const [sessionCount, setSessionCount] = useState(1);
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
-  const startTimeRef = useRef<number | null>(null);
-  const accumulatedRef = useRef(0); // accumulated seconds before last pause
+  const {
+    timer,
+    timerStart,
+    timerPause,
+    timerFinishWork,
+    timerReset,
+    timerSetTask,
+  } = usePlanner();
 
-  // Tick every 250ms when running
+  // Recompute elapsed from the stored timestamp every 250ms
+  const [elapsed, setElapsed] = useState(0);
+
   useEffect(() => {
-    if (!isRunning) return;
-
-    if (startTimeRef.current === null) {
-      startTimeRef.current = Date.now();
+    function computeElapsed() {
+      if (timer.startedAt) {
+        const runSecs = Math.round((Date.now() - timer.startedAt) / 1000);
+        return timer.accumulated + runSecs;
+      }
+      return timer.accumulated;
     }
 
-    const interval = setInterval(() => {
-      const now = Date.now();
-      const current = accumulatedRef.current + Math.round((now - startTimeRef.current!) / 1000);
+    setElapsed(computeElapsed());
 
-      if (mode === 'break' && current >= breakDuration) {
-        // Break over
+    if (!timer.isRunning) return;
+
+    const interval = setInterval(() => {
+      const current = computeElapsed();
+
+      // Auto-end break
+      if (timer.mode === 'break' && current >= timer.breakDuration) {
         clearInterval(interval);
-        setIsRunning(false);
-        setMode('work');
-        setElapsed(0);
-        setWorkElapsed(0);
-        setBreakDuration(0);
-        accumulatedRef.current = 0;
-        startTimeRef.current = null;
-        setSessionCount((s) => s + 1);
-      } else {
-        setElapsed(current);
-        if (mode === 'work') {
-          setWorkElapsed(current);
-        }
+        // Transition handled via context — we need to update context
+        // Use a custom approach: set timer to next session
+        timerReset();
+        return;
       }
+
+      setElapsed(current);
     }, 250);
 
     return () => clearInterval(interval);
-  }, [isRunning, mode, breakDuration]);
+  }, [timer.isRunning, timer.startedAt, timer.accumulated, timer.mode, timer.breakDuration, timerReset]);
 
-  const handleStart = useCallback(() => {
-    startTimeRef.current = Date.now();
-    setIsRunning(true);
-  }, []);
-
-  const handlePause = useCallback(() => {
-    setIsRunning(false);
-    accumulatedRef.current = elapsed;
-    startTimeRef.current = null;
-  }, [elapsed]);
-
-  const handleFinishWork = useCallback(() => {
-    setIsRunning(false);
-    const brkTime = Math.ceil(workElapsed * 0.2);
-    setBreakDuration(brkTime);
-    setMode('break');
-    setElapsed(0);
-    accumulatedRef.current = 0;
-    startTimeRef.current = null;
-  }, [workElapsed]);
-
-  const handleReset = useCallback(() => {
-    setIsRunning(false);
-    setMode('work');
-    setElapsed(0);
-    setWorkElapsed(0);
-    setBreakDuration(0);
-    accumulatedRef.current = 0;
-    startTimeRef.current = null;
-  }, []);
+  const workElapsed = timer.mode === 'work' ? elapsed : timer.workElapsed;
 
   return (
     <div className="mx-auto flex max-w-md flex-col items-center gap-8 py-12">
@@ -92,23 +63,23 @@ export default function PomodoroView() {
 
       <TimerCircle
         elapsed={elapsed}
-        totalBreak={mode === 'break' ? breakDuration : undefined}
-        mode={mode}
+        totalBreak={timer.mode === 'break' ? timer.breakDuration : undefined}
+        mode={timer.mode}
       />
 
       <TimerControls
-        isRunning={isRunning}
-        mode={mode}
+        isRunning={timer.isRunning}
+        mode={timer.mode}
         workElapsed={workElapsed}
-        onStart={handleStart}
-        onPause={handlePause}
-        onFinishWork={handleFinishWork}
-        onReset={handleReset}
-        sessionCount={sessionCount}
+        onStart={timerStart}
+        onPause={timerPause}
+        onFinishWork={timerFinishWork}
+        onReset={timerReset}
+        sessionCount={timer.sessionCount}
       />
 
       <div className="w-full max-w-xs">
-        <TaskPicker selectedTaskId={selectedTaskId} onSelect={setSelectedTaskId} />
+        <TaskPicker selectedTaskId={timer.selectedTaskId} onSelect={timerSetTask} />
       </div>
     </div>
   );
