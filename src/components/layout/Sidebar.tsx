@@ -82,7 +82,8 @@ export default function Sidebar() {
 
   return (
     <aside
-      className="relative flex h-screen flex-col py-6 px-3 flex-shrink-0 border-r overflow-hidden"
+      className="relative flex h-screen flex-col py-6 px-3 flex-shrink-0 border-r"
+      data-spino-host
       style={{
         width: 'var(--sidebar-w)',
         backgroundColor: 'var(--color-surface-raised)',
